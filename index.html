@@ -1,0 +1,175 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#20262e"><link rel="apple-touch-icon" href="icon-192.png"><title>2027 일정 달력</title><style>body{margin:0}[hidden]{display:none!important}:root{padding-top:env(safe-area-inset-top,0px)}</style></head><body>
+<title>2027 일정 달력</title>
+<meta name="claude:search" content="2027년 월별 달력 앱. 날짜를 눌러 일정을 추가, 수정, 완료 표시, 삭제할 수 있고 한국 공휴일이 표시됩니다. 플래너, 스케줄러, 다이어리.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* layout: month switcher, month grid, selected day, month agenda (one column; two on wide screens) */
+:root{--bg:#f6f7f9;--card:#fff;--fg:#1d2127;--sub:#646b76;--line:#e3e6ea;--red:#c22f2f;--blue:#1d5fbf;--accent:#20262e;--on:#fff;--tint:#fdeaea}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121418;--card:#1b1e24;--fg:#e9ebee;--sub:#9aa2ad;--line:#2d323a;--red:#ff7b7b;--blue:#7fb0ff;--accent:#e9ebee;--on:#121418;--tint:#3a2224;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#121418;--card:#1b1e24;--fg:#e9ebee;--sub:#9aa2ad;--line:#2d323a;--red:#ff7b7b;--blue:#7fb0ff;--accent:#e9ebee;--on:#121418;--tint:#3a2224;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font:15px/1.5 'Noto Sans KR',system-ui,sans-serif}
+*{box-sizing:border-box}
+main{max-width:920px;margin:0 auto;padding-block:16px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;background:var(--card);border:1px solid var(--line);border-radius:10px;min-height:40px;padding:0 12px}
+button:focus-visible,input:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
+header{display:flex;align-items:center;gap:8px}
+h1{margin:0;font-size:28px;flex:1;font-variant-numeric:tabular-nums}
+#tabs{display:flex;gap:6px;overflow-x:auto;padding-block:12px}
+#tabs button{flex:0 0 auto;min-width:52px}
+#tabs button[aria-pressed="true"]{background:var(--accent);color:var(--on);border-color:var(--accent)}
+.cols{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:760px){.cols{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);align-items:start}}
+section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
+.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;text-align:center}
+.wd{font-size:12px;font-weight:700;color:var(--sub)}
+.day{height:56px;padding:3px 0;border:2px solid transparent;border-radius:10px;background:none;display:flex;flex-direction:column;align-items:center;font-variant-numeric:tabular-nums}
+.sun{color:var(--red)}.sat{color:var(--blue)}
+.day.hol{color:var(--red);background:var(--tint);font-weight:700}
+.day.today span{text-decoration:underline;text-underline-offset:4px;font-weight:900}
+.day.sel{border-color:var(--accent)}
+.dots{display:flex;gap:3px;margin-top:4px;font-size:10px;line-height:8px;color:var(--fg)}
+.dots i{width:6px;height:6px;border-radius:50%}
+.colors{grid-column:1/-1;border:0;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+.colors input{appearance:none;-webkit-appearance:none;width:34px;height:34px;flex:0 0 auto;margin:0;padding:0;border-radius:50%;border:3px solid var(--card);cursor:pointer}
+.colors input:checked{box-shadow:0 0 0 2px var(--fg)}
+.chip{width:12px;height:12px;border-radius:50%;flex:0 0 auto}
+h2{margin:0 0 8px;font-size:17px}
+h3{margin:14px 0 4px;font-size:13px;color:var(--sub)}
+.holname{color:var(--red);font-size:13px;margin:-4px 0 8px}
+ul{list-style:none;margin:0;padding:0}
+li{display:flex;align-items:center;gap:8px;padding-block:6px;border-top:1px solid var(--line)}
+li input{width:20px;height:20px;flex:0 0 auto}
+.txt{flex:1;min-width:0;overflow-wrap:anywhere}
+.txt small{display:block;color:var(--sub)}
+.done .txt{text-decoration:line-through;color:var(--sub)}
+li button{min-height:34px;padding:0 9px;font-size:13px}
+form{display:grid;grid-template-columns:minmax(0,1fr) 130px;gap:8px;margin-top:10px}
+form input{min-width:0;width:100%;height:42px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:0 10px}
+form .wide{grid-column:1/-1}
+form .row{grid-column:1/-1;display:flex;gap:8px}
+#save{flex:1;background:var(--accent);color:var(--on);border-color:var(--accent);font-weight:700}
+.empty,#status{color:var(--sub);font-size:13px}
+#status{margin-top:12px}
+</style>
+<main>
+<header><button id="prev" aria-label="이전 달">‹</button><h1 id="title"></h1><button id="todayBtn" hidden>오늘</button><button id="next" aria-label="다음 달">›</button></header>
+<nav id="tabs" aria-label="월 선택"></nav>
+<div class="cols">
+<div>
+<section><div class="grid" id="grid"></div></section>
+<section style="margin-top:16px"><h2 id="dayTitle"></h2><div class="holname" id="holName"></div><ul id="dayList"></ul>
+<form id="form" autocomplete="off">
+<input class="wide" id="fTitle" placeholder="일정 입력" aria-label="일정 제목" maxlength="100" required>
+<input id="fMemo" placeholder="메모 (선택)" aria-label="메모" maxlength="200">
+<input id="fTime" type="time" aria-label="시간 (선택)">
+<fieldset class="colors" id="colors" aria-label="색상"></fieldset>
+<div class="row"><button id="save" type="submit" disabled>일정 추가</button><button id="cancel" type="button" hidden>취소</button></div>
+</form></section>
+</div>
+<section><h2 id="agendaTitle"></h2><div id="agenda"></div></section>
+</div>
+<div id="status" role="status"></div>
+</main>
+<script>
+const HOL={"1-1":"신정","2-6":"설날 연휴","2-7":"설날","2-8":"설날 연휴","2-9":"대체공휴일(설날)","3-1":"삼일절","5-1":"노동절","5-3":"대체공휴일(노동절)","5-5":"어린이날","5-13":"부처님오신날","6-6":"현충일","7-17":"제헌절","7-19":"대체공휴일(제헌절)","8-15":"광복절","8-16":"대체공휴일(광복절)","9-14":"추석 연휴","9-15":"추석","9-16":"추석 연휴","10-3":"개천절","10-4":"대체공휴일(개천절)","10-9":"한글날","10-11":"대체공휴일(한글날)","12-25":"성탄절","12-27":"대체공휴일(성탄절)"};
+const WD="일월화수목금토";
+const COLORS={blue:["파랑","#3b82f6"],red:["빨강","#ef4444"],orange:["주황","#f59e0b"],green:["초록","#22a55b"],purple:["보라","#8b5cf6"],pink:["분홍","#ec4899"],gray:["회색","#8a929d"]};
+const hex=c=>(COLORS[c]||COLORS.blue)[1];
+const $=id=>document.getElementById(id);
+const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e};
+const now=new Date();
+const isThisYear=now.getFullYear()===2027;
+let month=isThisYear?now.getMonth()+1:1, day=isThisYear?now.getDate():1, editing=null, data={}, store=null;
+const h=location.hash.match(/^#m(\d{1,2})$/);
+if(h&&+h[1]>=1&&+h[1]<=12&&+h[1]!==month){month=+h[1];day=1}
+const key=m=>"2027-"+String(m).padStart(2,"0");
+const items=m=>data[key(m)]||[];
+const sorted=a=>[...a].sort((x,y)=>x.day-y.day||(x.time||"99").localeCompare(y.time||"99"));
+
+async function commit(m,list){
+  if(!store)return false;
+  const before=data[key(m)];
+  data[key(m)]=list;render();
+  try{await store.save(key(m),list);$("status").textContent=store.label;return true}
+  catch(e){data[key(m)]=before;render();$("status").textContent="저장하지 못했어요. 잠시 후 다시 시도해 주세요.";return false}
+}
+function row(it,showDate){
+  const li=el("li",it.done?"done":"");
+  const c=el("input");c.type="checkbox";c.checked=!!it.done;c.setAttribute("aria-label",it.title+" 완료");
+  const m=month;
+  c.onchange=()=>commit(m,items(m).map(x=>x.id===it.id?{...x,done:c.checked}:x));
+  const chip=el("span","chip");chip.style.background=hex(it.color);chip.title=(COLORS[it.color]||COLORS.blue)[0];
+  const t=el("div","txt",it.title);
+  const meta=[showDate?`${it.day}일(${WD[new Date(2027,m-1,it.day).getDay()]})`:"",it.time,it.memo].filter(Boolean).join(" · ");
+  if(meta)t.append(el("small","",meta));
+  const ed=el("button","","수정");ed.onclick=()=>{editing=it.id;day=it.day;$("fTitle").value=it.title;$("fMemo").value=it.memo||"";$("fTime").value=it.time||"";pick(it.color);render();$("fTitle").focus()};
+  const del=el("button","","삭제");
+  del.onclick=()=>{
+    if(del.dataset.sure){if(editing===it.id)reset();commit(m,items(m).filter(x=>x.id!==it.id))}
+    else{del.dataset.sure=1;del.textContent="정말 삭제";setTimeout(()=>{delete del.dataset.sure;del.textContent="삭제"},3000)}
+  };
+  li.append(c,chip,t,ed,del);return li;
+}
+function reset(){editing=null;$("form").reset()}
+function go(m){month=Math.min(12,Math.max(1,m));day=isThisYear&&month===now.getMonth()+1?now.getDate():1;reset();history.replaceState(null,"","#m"+month);render()}
+function render(){
+  $("title").textContent=`2027년 ${month}월`;
+  $("prev").disabled=month===1;$("next").disabled=month===12;
+  [...$("tabs").children].forEach((b,i)=>b.setAttribute("aria-pressed",i+1===month));
+  const g=$("grid");g.replaceChildren();
+  [...WD].forEach((w,i)=>g.append(el("div","wd"+(i===0?" sun":i===6?" sat":""),w)));
+  const first=new Date(2027,month-1,1).getDay(), last=new Date(2027,month,0).getDate();
+  for(let i=0;i<first;i++)g.append(el("div"));
+  for(let d=1;d<=last;d++){
+    const w=(first+d-1)%7, hol=HOL[month+"-"+d], list=sorted(items(month).filter(x=>x.day===d)), n=list.length;
+    const isToday=isThisYear&&now.getMonth()+1===month&&now.getDate()===d;
+    const b=el("button","day"+(w===0?" sun":w===6?" sat":"")+(hol?" hol":"")+(isToday?" today":"")+(d===day?" sel":""));
+    b.type="button";b.setAttribute("aria-label",`${month}월 ${d}일${hol?" "+hol:""}, 일정 ${n}개`);
+    b.append(el("span","",d));
+    const dots=el("div","dots");for(let i=0;i<Math.min(n,3);i++){const i_=el("i");i_.style.background=hex(list[i].color);dots.append(i_)}if(n>3)dots.append("+");
+    b.append(dots);
+    b.onclick=()=>{day=d;reset();render()};
+    g.append(b);
+  }
+  $("dayTitle").textContent=`${month}월 ${day}일 (${WD[new Date(2027,month-1,day).getDay()]})`;
+  $("holName").textContent=HOL[month+"-"+day]||"";
+  const today=sorted(items(month).filter(x=>x.day===day));
+  $("dayList").replaceChildren(...(today.length?today.map(x=>row(x,false)):[el("li","empty","등록된 일정이 없어요.")]));
+  $("save").textContent=editing?"수정 저장":"일정 추가";$("cancel").hidden=!editing;$("save").disabled=!store;
+  $("agendaTitle").textContent=`${month}월 일정`;
+  const a=$("agenda");a.replaceChildren();
+  const all=sorted(items(month));
+  if(all.length){const u=el("ul");u.append(...all.map(x=>row(x,true)));a.append(u)}
+  else a.append(el("div","empty","날짜를 누르고 첫 일정을 추가해 보세요."));
+  const hs=Object.entries(HOL).filter(([k])=>+k.split("-")[0]===month);
+  a.append(el("h3","","공휴일"),el("div","holname",hs.length?hs.map(([k,v])=>`${k.split("-")[1]}일 ${v}`).join(" · "):"이번 달은 공휴일이 없어요."));
+}
+for(const [k,[name,value]] of Object.entries(COLORS)){
+  const r=el("input");r.type="radio";r.name="color";r.id="color-"+k;r.value=k;r.defaultChecked=k==="blue";r.style.background=value;r.title=name;r.setAttribute("aria-label",name);$("colors").append(r);
+}
+const pick=c=>{$("color-"+(COLORS[c]?c:"blue")).checked=true};
+const picked=()=>document.querySelector('input[name="color"]:checked').value;
+for(let m=1;m<=12;m++){const b=el("button","",m+"월");b.type="button";b.onclick=()=>go(m);$("tabs").append(b)}
+$("prev").onclick=()=>go(month-1);$("next").onclick=()=>go(month+1);
+$("todayBtn").hidden=!isThisYear;$("todayBtn").onclick=()=>go(now.getMonth()+1);
+$("cancel").onclick=()=>{reset();render()};
+$("form").onsubmit=async e=>{
+  e.preventDefault();
+  const title=$("fTitle").value.trim();if(!title||!store)return;
+  const v={day,title,memo:$("fMemo").value.trim(),time:$("fTime").value,color:picked()};
+  const list=editing?items(month).map(x=>x.id===editing?{...x,...v}:x):[...items(month),{id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),done:false,...v}];
+  const kept={title:v.title,memo:v.memo,time:v.time,color:v.color}, was=editing;
+  reset();
+  if(!await commit(month,list)){editing=was;$("fTitle").value=kept.title;$("fMemo").value=kept.memo;$("fTime").value=kept.time;pick(kept.color);render()}
+};
+function localStore(){
+  const LS="planner2027";let ok=true;
+  try{data=JSON.parse(localStorage.getItem(LS))||{}}catch(e){ok=false}
+  return {label:ok?"일정은 이 브라우저에만 저장돼요.":"이 화면에서는 일정이 저장되지 않아요. 닫으면 사라집니다.",
+    save:async()=>{try{localStorage.setItem(LS,JSON.stringify(data))}catch(e){}}};
+}
+store=localStore();$("status").textContent=store.label;
+render();
+</script>
+<script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{})</script></body></html>
